@@ -2,9 +2,11 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { getWorkspaceContext } from '@/lib/workspace';
 
 export async function createTask(formData: FormData) {
   const supabase = await createClient();
+  const ctx = await getWorkspaceContext();
   const title = String(formData.get('title') || '').trim();
   const description = String(formData.get('description') || '');
   const due_date = String(formData.get('due_date') || '') || null;
@@ -17,7 +19,7 @@ export async function createTask(formData: FormData) {
   if (!title) return;
 
   await supabase.from('tasks').insert({
-    title, description, due_date, priority, contact_id, company_id, opportunity_id,
+    title, description, due_date, priority, contact_id, company_id, opportunity_id, workspace_id: ctx.writeId,
   });
   await supabase.from('audit_logs').insert({ action: 'Created task', details: title });
 
@@ -72,6 +74,7 @@ export async function createNote(formData: FormData) {
 
 export async function createEvent(formData: FormData) {
   const supabase = await createClient();
+  const ctx = await getWorkspaceContext();
   const title = String(formData.get('title') || '').trim();
   const starts_at = String(formData.get('starts_at') || '');
   const ends_at = String(formData.get('ends_at') || '');
@@ -79,7 +82,7 @@ export async function createEvent(formData: FormData) {
 
   if (!title || !starts_at || !ends_at) return;
 
-  await supabase.from('appointments').insert({ title, starts_at, ends_at, contact_id });
+  await supabase.from('appointments').insert({ title, starts_at, ends_at, contact_id, workspace_id: ctx.writeId });
   await supabase.from('audit_logs').insert({ action: 'Created calendar event', details: title });
 
   revalidatePath('/calendar');

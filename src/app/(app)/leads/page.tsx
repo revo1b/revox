@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { money, daysAgo } from '@/lib/utils';
 import type { Stage } from '@/lib/types';
@@ -23,11 +25,12 @@ export default async function LeadsPage({
   const params = await searchParams;
   const mode = params.mode || 'pipeline';
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
 
-  const { data: opps } = await supabase
-    .from('opportunities')
-    .select('*, contacts(name), companies(name)')
-    .order('value', { ascending: false });
+  const { data: opps } = await scope(
+    supabase.from('opportunities').select('*, contacts(name), companies(name)').order('value', { ascending: false }),
+    ws,
+  );
 
   const byStage: Record<string, typeof opps> = {};
   for (const s of STAGES) byStage[s.key] = [];
@@ -35,6 +38,7 @@ export default async function LeadsPage({
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Leads</div>

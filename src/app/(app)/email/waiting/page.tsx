@@ -1,32 +1,42 @@
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { daysAgo } from '@/lib/utils';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { PageHeader } from '@/components/PageHeader';
 
 export const dynamic = 'force-dynamic';
 
 export default async function WaitingForPage() {
   const supabase = await createClient();
-  const { data: rows } = await supabase
-    .from('email_threads')
-    .select('*, contacts(name), companies(name), opportunities(title)')
-    .eq('folder', 'waiting')
-    .order('waiting_since');
+  const ws = await getWorkspaceContext();
+  const { data: rows } = await scope(
+    supabase
+      .from('email_threads')
+      .select('id, subject, waiting_since, ai_recommended_action, contacts(name, email), companies(name), opportunities(title)')
+      .not('waiting_since', 'is', null)
+      .order('waiting_since'),
+    ws,
+  );
 
   return (
     <div className="page">
-      <div className="page-title">Waiting For</div>
-      <div className="page-subtitle mb-5">Every relationship where you&apos;re waiting on someone else to respond.</div>
-
+      <PageHeader
+        title="Waiting for a reply"
+        subtitle="Every relationship where you're waiting on someone else to respond. A reply clears the item automatically."
+        back="/email"
+        backLabel="Email"
+      />
       <div className="panel py-1">
         {!rows?.length && <div className="empty-state"><div className="title">Nothing pending</div>You&apos;re not waiting on anyone right now.</div>}
-        {rows?.map((r) => {
+        {rows?.map((r: any) => {
           const days = daysAgo(r.waiting_since);
           return (
-            <Link key={r.id} href={`/email/${r.id}`} className="email-list-item block">
+            <Link key={r.id} href={`/email?folder=waiting&t=${r.id}`} className="email-list-item block">
               <div className="row1">
-                <span>{r.companies?.name || r.contacts?.name}</span>
+                <span>{r.contacts?.name || r.contacts?.email || r.companies?.name || 'Unknown'}{r.companies?.name && r.contacts?.name ? ` · ${r.companies.name}` : ''}</span>
                 <span className={`time font-bold ${days > 5 ? 'text-red' : 'text-amber'}`}>{days} day{days === 1 ? '' : 's'}</span>
               </div>
+              <div className="subject">{r.subject}</div>
               <div className="preview">
                 {r.ai_recommended_action || `Waiting for response on ${r.subject}`}{r.opportunities?.title ? ` — ${r.opportunities.title}` : ''}
               </div>

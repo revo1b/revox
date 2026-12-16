@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { timeAgo } from '@/lib/utils';
 
@@ -11,6 +12,7 @@ export default async function NotificationsPage() {
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="page-title">Notifications</div>
       <div className="page-subtitle mb-5">Business-relevant updates, nothing else.</div>
 

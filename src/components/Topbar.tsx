@@ -3,13 +3,18 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Menu, Search, Sparkles, Bell, Settings } from 'lucide-react';
+import { WorkspaceSwitcher, type WorkspaceOption } from './WorkspaceSwitcher';
 
 export function Topbar({
   onMenuClick,
   unreadNotifications,
+  workspaces,
+  activeWorkspaceId,
 }: {
   onMenuClick: () => void;
   unreadNotifications: number;
+  workspaces: WorkspaceOption[];
+  activeWorkspaceId: string | null;
 }) {
   const router = useRouter();
 
@@ -30,6 +35,7 @@ export function Topbar({
         <input type="text" placeholder="Search contacts, companies, emails, tasks…" onKeyDown={handleSearch} />
       </div>
       <div className="flex items-center gap-2.5 flex-shrink-0 ml-auto">
+        <WorkspaceSwitcher workspaces={workspaces} activeId={activeWorkspaceId} />
         <Link href="/ai" className="ask-revox-btn">
           <Sparkles size={14} strokeWidth={1.7} />
           <span className="hidden sm:inline">Ask Revox</span>

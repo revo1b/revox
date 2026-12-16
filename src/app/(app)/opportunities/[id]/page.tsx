@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { BackButton } from '@/components/BackButton';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { money, timeAgo, formatDate } from '@/lib/utils';
@@ -35,6 +36,7 @@ export default async function OpportunityViewPage({ params }: { params: Promise<
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/opportunities" label="Opportunities" /></div>
       <div className="profile-header">
         <div className="profile-id">
           <div>
@@ -86,7 +88,7 @@ export default async function OpportunityViewPage({ params }: { params: Promise<
           <div className="panel py-1">
             {!emails?.length && <div className="empty-state py-6"><div className="title">No emails linked yet</div></div>}
             {emails?.map((t) => (
-              <Link key={t.id} href={`/email/${t.id}`} className="email-list-item block">
+              <Link key={t.id} href={`/email?t=${t.id}`} className="email-list-item block">
                 <div className="row1"><span>{t.subject}</span><span className="time">{timeAgo(t.last_message_at)}</span></div>
               </Link>
             ))}

@@ -3,9 +3,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getWorkspaceContext } from '@/lib/workspace';
 
 export async function createOrUpdateContact(formData: FormData) {
   const supabase = await createClient();
+  const ctx = await getWorkspaceContext();
   const id = String(formData.get('id') || '');
   const name = String(formData.get('name') || '').trim();
   const company_id = String(formData.get('company_id') || '') || null;
@@ -24,7 +26,7 @@ export async function createOrUpdateContact(formData: FormData) {
   } else {
     const { data, error } = await supabase
       .from('contacts')
-      .insert({ company_id, name, position, email, phone, status, tags, last_activity_at: new Date().toISOString() })
+      .insert({ company_id, name, position, email, phone, status, tags, workspace_id: ctx.writeId, source: 'manual', last_activity_at: new Date().toISOString() })
       .select('id')
       .single();
 

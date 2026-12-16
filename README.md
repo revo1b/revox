@@ -22,13 +22,14 @@ specifically because it's the true fit for GitHub + Vercel + Supabase hosting.
 1. Go to [supabase.com](https://supabase.com) → **New project**. Pick a name, region, and database password (save it).
 2. Once it's provisioned, open **SQL Editor** and run, in order:
    1. `supabase/schema.sql` — creates all tables + Row Level Security policies
-   2. `supabase/seed.sql` — optional sample data so the app isn't empty on first run
-   3. `supabase/storage.sql` — creates the `knowledge` storage bucket for file uploads (or create it manually via **Storage → New bucket**, name it `knowledge`, private)
+   2. `supabase/migrations/001_workspaces_gmail_profile_ai.sql` — businesses (workspaces), Gmail connection, professional profile, AI email instructions (safe to re-run)
+   3. `supabase/seed.sql` — optional sample data so the app isn't empty on first run
+   4. `supabase/storage.sql` — creates the `knowledge` storage bucket for file uploads (or create it manually via **Storage → New bucket**, name it `knowledge`, private)
 3. Go to **Project Settings → API** and copy:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (server-side only, never exposed to the browser)
-4. Create your login user: **Authentication → Users → Add user** (email + password). Revox is a personal/single-tenant tool (per the original spec — no multi-tenancy), so every authenticated user on this Supabase project has full access to the data, by design. Invite teammates the same way if needed.
+4. Create your login user: **Authentication → Users → Add user** (email + password). Revox is a personal/single-tenant tool (per the original spec — no multi-tenancy), so every authenticated user on this Supabase project has full access to the data, by design. **Therefore turn OFF public sign-ups** (Authentication → Providers → Email → disable *Allow new users to sign up*) and enable TOTP MFA for your account. See `docs/auth.md`.
 
 ## 2. Run it locally
 
@@ -157,3 +158,37 @@ automation. Two things worth knowing before relying on this in production:
   renders, unauthenticated requests to every protected page and to the AI
   chat API correctly redirect or return a 401 as appropriate, matching the
   intended auth behavior.
+
+
+---
+
+## Gmail: send emails and see replies inside Revox
+
+Revox sends through your own Gmail / Google Workspace mailbox and imports **only the replies to emails it started**. Everyone you email, and everyone who replies, is saved as a contact (name + email).
+
+1. **Google Cloud Console** → create a project → *APIs & Services* → **Enable "Gmail API"**.
+2. *OAuth consent screen*: User type **External** (or **Internal** for Google Workspace). Add scopes `gmail.send`, `gmail.readonly`, `userinfo.email`. While the app is in *Testing*, add your Gmail address under **Test users** (note: Google expires refresh tokens after 7 days in Testing; use *Internal* on Workspace or publish/verify the app for permanent use).
+3. *Credentials* → **Create OAuth client ID** → *Web application* → Authorised redirect URI: `https://YOUR-DOMAIN/api/google/callback` (also `http://localhost:3000/api/google/callback` for local use).
+4. Set these environment variables (locally and on Vercel): `APP_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`), `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` (`openssl rand -hex 32`).
+5. Open **Settings → Email (Gmail) → Connect Gmail**.
+6. Replies are fetched automatically every 2 minutes while Revox is open, by the **Sync now** button, and by the Vercel Cron job in `vercel.json` (every 15 minutes) — set `CRON_SECRET` on Vercel for it to work. (Vercel Hobby plans allow daily cron only; change the schedule if the deploy is rejected.)
+
+## Businesses (workspaces)
+
+Settings → **Businesses**: create one per business (e.g. Waqily, Biomedical sales). Use the switcher in the top bar to see one business or **All businesses**. New records are filed under the selected business. Each business can have its own AI email instructions and signature.
+
+## AI email instructions
+
+Settings → **AI email instructions**: tone, language, length, greeting/sign-off, rules to always include or avoid, example emails and reusable email types. They apply whenever the AI Brain drafts an email. Use **Use in email** under a draft to open it in Compose.
+
+## Security documents
+
+`docs/security.md`, `docs/auth.md`, `docs/data-security.md`, `docs/threat-model.md` — controls, the pre-launch checklist and residual risks.
+
+### Pre-launch checklist
+- [ ] Public sign-ups disabled in Supabase; owner MFA on
+- [ ] Any key that was ever committed to Git has been rotated
+- [ ] `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET` set; no secret has the `NEXT_PUBLIC_` prefix
+- [ ] `knowledge` storage bucket is private
+- [ ] Migration `001` applied
+- [ ] `npm audit --omit=dev` shows no high/critical issues
