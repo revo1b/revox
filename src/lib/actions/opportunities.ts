@@ -3,9 +3,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getWorkspaceContext } from '@/lib/workspace';
 
 export async function createOpportunity(formData: FormData) {
   const supabase = await createClient();
+  const ctx = await getWorkspaceContext();
   const title = String(formData.get('title') || '').trim();
   const company_id = String(formData.get('company_id') || '') || null;
   const contact_id = String(formData.get('contact_id') || '') || null;
@@ -18,7 +20,7 @@ export async function createOpportunity(formData: FormData) {
   const { data, error } = await supabase
     .from('opportunities')
     .insert({
-      title, company_id, contact_id, value, stage, expected_close,
+      title, company_id, contact_id, value, stage, expected_close, workspace_id: ctx.writeId,
       last_activity_at: new Date().toISOString(),
     })
     .select('id')

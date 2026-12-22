@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { BackButton } from '@/components/BackButton';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { money, timeAgo, initials } from '@/lib/utils';
@@ -29,6 +30,7 @@ export default async function ContactViewPage({ params }: { params: Promise<{ id
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/contacts" label="Contacts" /></div>
       <div className="profile-header">
         <div className="profile-id">
           <div className="avatar w-[52px] h-[52px] text-lg">{initials(contact.name)}</div>
@@ -40,7 +42,7 @@ export default async function ContactViewPage({ params }: { params: Promise<{ id
           </div>
         </div>
         <div className="flex gap-2">
-          <a className="btn" href={`mailto:${contact.email}`}><Mail size={14} strokeWidth={1.7} /> Email</a>
+          {contact.email && <Link className="btn" href={`/email/compose?to=${encodeURIComponent(contact.email)}`}><Mail size={14} strokeWidth={1.7} /> Email</Link>}
           <NewTaskModal contactId={id} redirectPath={path} />
           <EditContactModal contact={contact} />
         </div>
@@ -86,7 +88,7 @@ export default async function ContactViewPage({ params }: { params: Promise<{ id
             {emails?.map((t) => (
               <div className="timeline-item" key={t.id}>
                 <div className="timeline-time">{timeAgo(t.last_message_at)}</div>
-                <div className="timeline-text"><Link href={`/email/${t.id}`} className="text-navy">Email: {t.subject}</Link></div>
+                <div className="timeline-text"><Link href={`/email?t=${t.id}`} className="text-navy">Email: {t.subject}</Link></div>
               </div>
             ))}
           </div>

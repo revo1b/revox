@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { formatDate } from '@/lib/utils';
 import { TaskToggleButton } from '@/components/TaskToggleButton';
@@ -14,8 +16,9 @@ export default async function TasksPage({
   const params = await searchParams;
   const view = params.view || 'today';
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
 
-  let query = supabase.from('tasks').select('*, contacts(name), companies(name)');
+  let query = scope(supabase.from('tasks').select('*, contacts(name), companies(name)'), ws);
   const today = new Date().toISOString().slice(0, 10);
 
   if (view === 'upcoming') query = query.eq('status', 'open').gt('due_date', today).order('due_date');
@@ -27,6 +30,7 @@ export default async function TasksPage({
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Tasks</div>

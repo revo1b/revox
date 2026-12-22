@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { money, formatDate } from '@/lib/utils';
 import { NewOpportunityModal } from '@/components/NewOpportunityModal';
@@ -12,14 +14,16 @@ const STAGE_LABELS: Record<string, string> = {
 
 export default async function OpportunitiesPage() {
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
   const [{ data: opps }, { data: companies }, { data: contacts }] = await Promise.all([
-    supabase.from('opportunities').select('*, contacts(name), companies(name)').order('updated_at', { ascending: false }),
-    supabase.from('companies').select('id, name').order('name'),
-    supabase.from('contacts').select('id, name').order('name'),
+    scope(supabase.from('opportunities').select('*, contacts(name), companies(name)').order('updated_at', { ascending: false }), ws),
+    scope(supabase.from('companies').select('id, name').order('name'), ws),
+    scope(supabase.from('contacts').select('id, name').order('name'), ws),
   ]);
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Opportunities</div>

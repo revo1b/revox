@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { money } from '@/lib/utils';
 import { Search } from 'lucide-react';
@@ -14,8 +16,9 @@ export default async function CompaniesPage({
   const params = await searchParams;
   const search = params.q || '';
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
 
-  let query = supabase.from('companies').select('*, contacts(count), opportunities(value, stage)').order('name');
+  let query = scope(supabase.from('companies').select('*, contacts(count), opportunities(value, stage)').order('name'), ws);
   if (search) query = query.ilike('name', `%${search}%`);
   const { data: companies } = await query;
 
@@ -27,6 +30,7 @@ export default async function CompaniesPage({
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Companies</div>

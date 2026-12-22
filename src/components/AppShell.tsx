@@ -3,16 +3,24 @@
 import { useState } from 'react';
 import { Sidebar, MobileNav } from './Sidebar';
 import { Topbar } from './Topbar';
+import { MailSync } from './MailSync';
+import type { WorkspaceOption } from './WorkspaceSwitcher';
 
 export function AppShell({
   userName,
   userRole,
   unreadNotifications,
+  workspaces,
+  activeWorkspaceId,
+  mailConnected,
   children,
 }: {
   userName: string;
   userRole: string;
   unreadNotifications: number;
+  workspaces: WorkspaceOption[];
+  activeWorkspaceId: string | null;
+  mailConnected: boolean;
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -26,7 +34,13 @@ export function AppShell({
         userRole={userRole}
       />
       <div className="main">
-        <Topbar onMenuClick={() => setSidebarOpen(true)} unreadNotifications={unreadNotifications} />
+        <Topbar
+          onMenuClick={() => setSidebarOpen(true)}
+          unreadNotifications={unreadNotifications}
+          workspaces={workspaces}
+          activeWorkspaceId={activeWorkspaceId}
+        />
+        {mailConnected && <MailSync />}
         {children}
       </div>
       <MobileNav />

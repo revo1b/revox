@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { NewEventModal } from '@/components/NewEventModal';
 
@@ -21,23 +23,30 @@ export default async function CalendarPage({
   const startWeekday = firstDay.getDay();
 
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
   const monthStart = new Date(year, month - 1, 1).toISOString();
   const monthEnd = new Date(year, month, 1).toISOString();
 
-  const { data: events } = await supabase
-    .from('appointments')
-    .select('*, contacts(name), companies(name)')
-    .gte('starts_at', monthStart)
-    .lt('starts_at', monthEnd);
+  const { data: events } = await scope(
+    supabase
+      .from('appointments')
+      .select('*, contacts(name), companies(name)')
+      .gte('starts_at', monthStart)
+      .lt('starts_at', monthEnd),
+    ws,
+  );
 
-  const { data: upcoming } = await supabase
-    .from('appointments')
-    .select('*')
-    .gte('starts_at', new Date().toISOString())
-    .order('starts_at')
-    .limit(5);
+  const { data: upcoming } = await scope(
+    supabase
+      .from('appointments')
+      .select('*')
+      .gte('starts_at', new Date().toISOString())
+      .order('starts_at')
+      .limit(5),
+    ws,
+  );
 
-  const { data: contacts } = await supabase.from('contacts').select('id, name').order('name');
+  const { data: contacts } = await scope(supabase.from('contacts').select('id, name').order('name'), ws);
 
   const eventsByDay: Record<number, typeof events> = {};
   for (const ev of events ?? []) {
@@ -54,6 +63,7 @@ export default async function CalendarPage({
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Calendar</div>

@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import { ContactsTable } from '@/components/ContactsTable';
 import { NewContactModal } from '@/components/NewContactModal';
 import Link from 'next/link';
@@ -15,8 +17,9 @@ export default async function ContactsPage({
   const view = params.view || 'all';
   const search = params.q || '';
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
 
-  let query = supabase.from('contacts').select('*, companies(name)').order('last_activity_at', { ascending: false, nullsFirst: false });
+  let query = scope(supabase.from('contacts').select('*, companies(name)').order('last_activity_at', { ascending: false, nullsFirst: false }), ws);
 
   if (view === 'leads') query = query.eq('status', 'lead');
   if (view === 'prospects') query = query.eq('status', 'prospect');
@@ -24,10 +27,11 @@ export default async function ContactsPage({
   if (search) query = query.ilike('name', `%${search}%`);
 
   const { data: rows } = await query;
-  const { data: companies } = await supabase.from('companies').select('id, name').order('name');
+  const { data: companies } = await scope(supabase.from('companies').select('id, name').order('name'), ws);
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Contacts</div>

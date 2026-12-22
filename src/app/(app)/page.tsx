@@ -2,13 +2,17 @@ import { createClient } from '@/lib/supabase/server';
 import { money, timeAgo, daysAgo } from '@/lib/utils';
 import { Sparkles, ArrowRight, Mail } from 'lucide-react';
 import Link from 'next/link';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { getUserProfile, displayNameOf } from '@/lib/profile';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CommandCenter() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const firstName = ((user?.user_metadata?.full_name as string) || user?.email || 'there').split(' ')[0];
+  const ws = await getWorkspaceContext();
+  const profile = user ? await getUserProfile(supabase, user.id) : null;
+  const firstName = displayNameOf(user, profile).split(' ')[0];
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -22,12 +26,12 @@ export default async function CommandCenter() {
     { data: priorityOpps },
     { data: activities },
   ] = await Promise.all([
-    supabase.from('contacts').select('*', { count: 'exact', head: true }).eq('status', 'lead'),
-    supabase.from('opportunities').select('*', { count: 'exact', head: true }).not('stage', 'in', '("won","lost")'),
-    supabase.from('opportunities').select('value').not('stage', 'in', '("won","lost")'),
-    supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('status', 'open'),
-    supabase.from('email_threads').select('*', { count: 'exact', head: true }).or('folder.eq.waiting,is_unread.eq.true'),
-    supabase.from('opportunities').select('*, contacts(name), companies(name)').not('stage', 'in', '("won","lost")').order('value', { ascending: false }).limit(3),
+    scope(supabase.from('contacts').select('*', { count: 'exact', head: true }).eq('status', 'lead'), ws),
+    scope(supabase.from('opportunities').select('*', { count: 'exact', head: true }).not('stage', 'in', '("won","lost")'), ws),
+    scope(supabase.from('opportunities').select('value').not('stage', 'in', '("won","lost")'), ws),
+    scope(supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('status', 'open'), ws),
+    scope(supabase.from('email_threads').select('*', { count: 'exact', head: true }).or('waiting_since.not.is.null,is_unread.eq.true'), ws),
+    scope(supabase.from('opportunities').select('*, contacts(name), companies(name)').not('stage', 'in', '("won","lost")').order('value', { ascending: false }).limit(3), ws),
     supabase.from('activities').select('*').order('occurred_at', { ascending: false }).limit(8),
   ]);
 
@@ -37,7 +41,7 @@ export default async function CommandCenter() {
     <div className="page">
       <div className="ai-command">
         <div className="ai-greeting">
-          {greeting}, {firstName}.
+          {greeting}, {firstName}.{ws.active && <span className="ws-chip">{ws.active.name}</span>}
           <div className="sub">Here&apos;s what deserves your attention today.</div>
         </div>
         <form action="/ai" method="get">

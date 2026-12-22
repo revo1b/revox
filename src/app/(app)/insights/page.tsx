@@ -1,11 +1,19 @@
 import { createClient } from '@/lib/supabase/server';
+import { getWorkspaceContext, scope } from '@/lib/workspace';
+import { BackButton } from '@/components/BackButton';
 import Link from 'next/link';
 import { money, daysAgo } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
+/** Emails have no workspace of their own; they follow their conversation. */
+function scopeEmails<T>(query: T, ws: { activeId: string | null }): T {
+  return ws.activeId ? (query as any).eq('email_threads.workspace_id', ws.activeId) : query;
+}
+
 export default async function InsightsPage() {
   const supabase = await createClient();
+  const ws = await getWorkspaceContext();
 
   const [
     { data: pipelineOpps },
@@ -20,17 +28,17 @@ export default async function InsightsPage() {
     { count: waiting },
     { data: risky },
   ] = await Promise.all([
-    supabase.from('opportunities').select('value').not('stage', 'in', '("won","lost")'),
-    supabase.from('opportunities').select('*', { count: 'exact', head: true }).not('stage', 'in', '("won","lost")'),
-    supabase.from('opportunities').select('*', { count: 'exact', head: true }).eq('stage', 'won'),
-    supabase.from('opportunities').select('value').eq('stage', 'won'),
-    supabase.from('opportunities').select('*', { count: 'exact', head: true }).eq('stage', 'lost'),
-    supabase.from('opportunities').select('*, companies(name)').not('stage', 'in', '("won","lost")').order('last_activity_at'),
-    supabase.from('contacts').select('*', { count: 'exact', head: true }).eq('status', 'customer'),
-    supabase.from('emails').select('*', { count: 'exact', head: true }).eq('direction', 'inbound'),
-    supabase.from('emails').select('*', { count: 'exact', head: true }).eq('direction', 'outbound'),
-    supabase.from('email_threads').select('*', { count: 'exact', head: true }).eq('folder', 'waiting'),
-    supabase.from('opportunities').select('*, companies(name)').not('stage', 'in', '("won","lost")').order('value', { ascending: false }).limit(3),
+    scope(supabase.from('opportunities').select('value').not('stage', 'in', '("won","lost")'), ws),
+    scope(supabase.from('opportunities').select('*', { count: 'exact', head: true }).not('stage', 'in', '("won","lost")'), ws),
+    scope(supabase.from('opportunities').select('*', { count: 'exact', head: true }).eq('stage', 'won'), ws),
+    scope(supabase.from('opportunities').select('value').eq('stage', 'won'), ws),
+    scope(supabase.from('opportunities').select('*', { count: 'exact', head: true }).eq('stage', 'lost'), ws),
+    scope(supabase.from('opportunities').select('*, companies(name)').not('stage', 'in', '("won","lost")').order('last_activity_at'), ws),
+    scope(supabase.from('contacts').select('*', { count: 'exact', head: true }).eq('status', 'customer'), ws),
+    scopeEmails(supabase.from('emails').select('*, email_threads!inner(workspace_id)', { count: 'exact', head: true }).eq('direction', 'inbound'), ws),
+    scopeEmails(supabase.from('emails').select('*, email_threads!inner(workspace_id)', { count: 'exact', head: true }).eq('direction', 'outbound').eq('is_draft', false), ws),
+    scope(supabase.from('email_threads').select('*', { count: 'exact', head: true }).not('waiting_since', 'is', null), ws),
+    scope(supabase.from('opportunities').select('*, companies(name)').not('stage', 'in', '("won","lost")').order('value', { ascending: false }).limit(3), ws),
   ]);
 
   const pipelineValue = (pipelineOpps ?? []).reduce((s, o) => s + (o.value || 0), 0);
@@ -41,6 +49,7 @@ export default async function InsightsPage() {
 
   return (
     <div className="page">
+      <div className="mb-3"><BackButton fallback="/" label="Command Center" /></div>
       <div className="profile-header">
         <div>
           <div className="page-title">Insights</div>
